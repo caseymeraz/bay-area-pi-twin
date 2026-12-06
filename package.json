@@ -1,0 +1,15 @@
+{
+  "name": "bay-area-pi-twin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BayTwin PI — Bay Area (Oakland, San Jose, San Francisco) Personal Injury Digital Twin Studio",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "test": "npm --prefix server test",
+    "start": "npm --prefix server run start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

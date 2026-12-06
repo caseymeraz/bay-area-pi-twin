@@ -1,0 +1,59 @@
+:root {
+  /* Editorial Bay Paper & Slate Palette */
+  --bg-canvas: hsl(39, 25%, 95%);
+  --bg-canvas-subtle: hsl(38, 22%, 91%);
+  --bg-surface: hsl(40, 38%, 99%);
+  --bg-surface-muted: hsl(39, 24%, 96%);
+  --bg-rail: hsl(207, 36%, 13%);
+  --bg-rail-hover: hsl(207, 30%, 19%);
+  --bg-rail-active: hsl(207, 28%, 23%);
+
+  /* Ink Hierarchy */
+  --ink-primary: hsl(207, 36%, 14%);
+  --ink-secondary: hsl(206, 16%, 35%);
+  --ink-muted: hsl(206, 11%, 50%);
+  --ink-on-dark: hsl(40, 28%, 95%);
+  --ink-on-dark-muted: hsl(205, 16%, 72%);
+
+  /* Curated Bay Accents */
+  --accent-terracotta: hsl(11, 64%, 46%);
+  --accent-terracotta-hover: hsl(11, 68%, 40%);
+  --accent-terracotta-soft: hsl(12, 65%, 95%);
+  --accent-teal: hsl(188, 56%, 31%);
+  --accent-teal-soft: hsl(188, 42%, 93%);
+  --accent-ochre: hsl(36, 74%, 42%);
+  --accent-ochre-soft: hsl(39, 76%, 93%);
+
+  /* Semantic Status */
+  --status-success: hsl(152, 48%, 31%);
+  --status-success-soft: hsl(150, 40%, 93%);
+  --status-warning: hsl(35, 78%, 42%);
+  --status-warning-soft: hsl(38, 82%, 93%);
+  --status-danger: hsl(4, 62%, 44%);
+  --status-danger-soft: hsl(4, 66%, 94%);
+
+  /* Borders & Hairlines */
+  --border-subtle: hsl(36, 18%, 87%);
+  --border-strong: hsl(35, 16%, 76%);
+  --border-on-dark: hsl(207, 24%, 24%);
+
+  /* Surface Depth & Subtle Tactile Elevation */
+  --shadow-xs: 0 1px 2px hsla(207, 36%, 13%, 0.04);
+  --shadow-sm: 0 2px 6px hsla(207, 36%, 13%, 0.05), 0 1px 2px hsla(207, 36%, 13%, 0.04);
+  --shadow-md: 0 10px 26px hsla(207, 36%, 13%, 0.08), 0 2px 6px hsla(207, 36%, 13%, 0.04);
+  --shadow-drawer: -12px 0 36px hsla(207, 36%, 13%, 0.14);
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Spacing & Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --rail-width: 256px;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}

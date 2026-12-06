@@ -1,0 +1,6 @@
+{
+  "buildCommand": "VITE_STATIC_MODE=true VITE_BASE_PATH=/ npm --prefix client run build",
+  "outputDirectory": "client/dist",
+  "installCommand": "npm --prefix client ci",
+  "framework": "vite"
+}
