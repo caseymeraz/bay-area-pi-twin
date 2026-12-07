@@ -111,11 +111,42 @@ export type CreativeAssetType =
   | 'intake_sms_script'
   | 'video_tv_script';
 
+export interface CrawledPageSignals {
+  hasLocalBayAreaAddressOrAreaCode: boolean;
+  detectedCities: string[];
+  hasMultilingualSupport: boolean;
+  detectedLanguages: string[];
+  hasFeeTransparency: boolean;
+  hasReviewsOrSocialProof: boolean;
+  hasClickToCall: boolean;
+  detectedPhones: string[];
+  hasMedicalLienInfo: boolean;
+  hasRideshareOr2026LawInfo: boolean;
+  wordCount: number;
+}
+
+export interface CrawledPageResult {
+  url: string;
+  finalUrl: string;
+  fetchedAt: string;
+  title: string;
+  metaDescription: string;
+  h1: string;
+  subheadings: string[];
+  ctaCandidates: string[];
+  extractedHeadline: string;
+  extractedBody: string;
+  extractedCta: string;
+  signals: CrawledPageSignals;
+}
+
 export interface CreativeVariantInput {
   label: string;
   headline: string;
   body: string;
   cta: string;
+  sourceUrl?: string;
+  crawledSignals?: CrawledPageSignals;
 }
 
 export interface FocusGroupRequest {

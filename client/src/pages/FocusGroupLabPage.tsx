@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Download, Play, RotateCcw } from 'lucide-react';
+import { Download, Globe, Loader2, Play, RotateCcw } from 'lucide-react';
 import type {
+  CrawledPageSignals,
   CreativeAssetType,
   CreativeVariantInput,
   FocusGroupPreset,
@@ -8,7 +9,7 @@ import type {
   PersonaProfile,
   TwinFocusGroupResponse,
 } from '../../../shared/types';
-import { fetchFocusGroupRuns, streamFocusGroupRun } from '../api/client';
+import { crawlPageUrl, fetchFocusGroupRuns, streamFocusGroupRun } from '../api/client';
 import { BarChart } from '../components/BarChart';
 
 interface FocusGroupLabPageProps {
@@ -24,6 +25,62 @@ const ASSET_LABELS: Record<CreativeAssetType, string> = {
   intake_sms_script: 'Intake SMS / WhatsApp Follow-Up',
   video_tv_script: 'Video / Local TV Script',
 };
+
+function CrawledSignalStrip({
+  sourceUrl,
+  signals,
+}: {
+  sourceUrl?: string;
+  signals?: CrawledPageSignals;
+}) {
+  if (!signals) return null;
+  const checks: { label: string; ok: boolean }[] = [
+    {
+      label:
+        signals.detectedCities.length > 0
+          ? `Local: ${signals.detectedCities.slice(0, 3).join(', ')}`
+          : 'Bay Area Local Proof',
+      ok: signals.hasLocalBayAreaAddressOrAreaCode,
+    },
+    {
+      label:
+        signals.detectedLanguages.length > 0
+          ? `Languages: ${signals.detectedLanguages.join(', ')}`
+          : 'Multilingual Support',
+      ok: signals.hasMultilingualSupport,
+    },
+    { label: 'Fee Transparency', ok: signals.hasFeeTransparency },
+    { label: 'Reviews / Social Proof', ok: signals.hasReviewsOrSocialProof },
+    { label: 'Kaiser / Medical Liens', ok: signals.hasMedicalLienInfo },
+    { label: '2026 CA / Rideshare Law', ok: signals.hasRideshareOr2026LawInfo },
+    {
+      label: signals.detectedPhones[0] ? `Phone: ${signals.detectedPhones[0]}` : 'Click-to-Call',
+      ok: signals.hasClickToCall,
+    },
+  ];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      {sourceUrl && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <a href={sourceUrl} target="_blank" rel="noreferrer" className="url-source-link">
+            Crawled: {sourceUrl}
+          </a>
+          <span className="mono" style={{ fontSize: '0.71rem', color: 'var(--ink-muted)' }}>
+            {signals.wordCount.toLocaleString()} page words
+          </span>
+        </div>
+      )}
+      <div className="tag-row">
+        {checks.map((ch) => (
+          <span key={ch.label} className={`tag ${ch.ok ? 'tag-ready' : ''}`} style={{ fontSize: '0.71rem', opacity: ch.ok ? 1 : 0.72 }}>
+            {ch.ok ? '✓' : '—'} {ch.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps) {
   const defaultPreset = presets[0];
@@ -47,6 +104,14 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
       cta: 'Book Free Case Review',
     }
   );
+
+  const [urlInputA, setUrlInputA] = useState('');
+  const [urlInputB, setUrlInputB] = useState('');
+  const [crawlingA, setCrawlingA] = useState(false);
+  const [crawlingB, setCrawlingB] = useState(false);
+  const [crawlErrorA, setCrawlErrorA] = useState<string | null>(null);
+  const [crawlErrorB, setCrawlErrorB] = useState<string | null>(null);
+
   const [includeNative, setIncludeNative] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>(() =>
     personas.slice(0, 18).map((p) => p.id)
@@ -87,9 +152,78 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
     setTitle(preset.name);
     setAssetType(preset.assetType);
     setMode(preset.mode);
-    setVariantA({ ...preset.variantA });
+    setVariantA({ ...preset.variantA, sourceUrl: undefined, crawledSignals: undefined });
     if (preset.variantB) {
-      setVariantB({ ...preset.variantB });
+      setVariantB({ ...preset.variantB, sourceUrl: undefined, crawledSignals: undefined });
+    }
+    setUrlInputA('');
+    setUrlInputB('');
+    setCrawlErrorA(null);
+    setCrawlErrorB(null);
+  };
+
+  const handleCrawlVariant = async (target: 'A' | 'B') => {
+    const rawUrl = target === 'A' ? urlInputA.trim() : urlInputB.trim();
+    if (!rawUrl) {
+      if (target === 'A') setCrawlErrorA('Paste a webpage URL first (e.g. https://examplelaw.com/oakland-car-accident).');
+      else setCrawlErrorB('Paste a competitor or challenger URL first.');
+      return;
+    }
+
+    if (target === 'A') {
+      setCrawlingA(true);
+      setCrawlErrorA(null);
+    } else {
+      setCrawlingB(true);
+      setCrawlErrorB(null);
+    }
+
+    try {
+      const { page } = await crawlPageUrl(rawUrl);
+      const host = new URL(page.finalUrl).hostname.replace(/^www\./i, '');
+      setAssetType('landing_page');
+
+      if (target === 'A') {
+        setUrlInputA(page.finalUrl);
+        setVariantA({
+          label: `Variant A — ${host}`,
+          headline: page.extractedHeadline,
+          body: page.extractedBody,
+          cta: page.extractedCta,
+          sourceUrl: page.finalUrl,
+          crawledSignals: page.signals,
+        });
+        setTitle((prev) =>
+          mode === 'single'
+            ? `Live URL Audit: ${host}`
+            : variantB.sourceUrl
+              ? `Live URL A/B Showdown: ${host} vs ${new URL(variantB.sourceUrl).hostname.replace(/^www\./i, '')}`
+              : prev.startsWith('A/B Benchmark:')
+                ? `Live URL Audit: ${host}`
+                : prev
+        );
+      } else {
+        setUrlInputB(page.finalUrl);
+        setVariantB({
+          label: `Variant B — ${host}`,
+          headline: page.extractedHeadline,
+          body: page.extractedBody,
+          cta: page.extractedCta,
+          sourceUrl: page.finalUrl,
+          crawledSignals: page.signals,
+        });
+        if (variantA.sourceUrl) {
+          const hostA = new URL(variantA.sourceUrl).hostname.replace(/^www\./i, '');
+          setTitle(`Live URL A/B Showdown: ${hostA} vs ${host}`);
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to crawl URL.';
+      if (target === 'A') setCrawlErrorA(msg);
+      else setCrawlErrorB(msg);
+    } finally {
+      if (target === 'A') setCrawlingA(false);
+      else setCrawlingB(false);
     }
   };
 
@@ -126,6 +260,10 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
   const handleRun = async () => {
     if (selectedIds.length === 0) {
       setError('Select at least one digital twin persona to run the focus group.');
+      return;
+    }
+    if (!variantA.headline.trim() || !variantA.body.trim()) {
+      setError('Enter or crawl Variant A headline and body messaging before running.');
       return;
     }
     setError(null);
@@ -176,11 +314,11 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
     <div className="page-container">
       <header className="page-header">
         <div className="page-header-copy">
-          <div className="page-kicker">Synthetic Focus Group &amp; A/B Messaging Lab</div>
-          <h1>Test Ads, Billboards &amp; Landing Pages</h1>
+          <div className="page-kicker">Synthetic Focus Group · Live URL Crawler &amp; A/B Lab</div>
+          <h1>Crawl Live Pages or Test Ads &amp; Messaging</h1>
           <p className="page-subtitle">
-            Score single concepts or run head-to-head A/B creative tests across Oakland, San Jose, and San Francisco
-            accident victims to uncover trust lift, conversion deltas, and unvoiced objections.
+            Paste any live Bay Area law firm URL (or two competing URLs for an A/B showdown) to crawl its messaging
+            and on-page trust signals, then have Oakland, San Jose, and San Francisco twins judge conversion and objections.
           </p>
         </div>
         <div className="page-header-actions">
@@ -199,7 +337,7 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
               className={`tab-btn ${mode === 'single' ? 'is-active' : ''}`}
               onClick={() => setMode('single')}
             >
-              Single Concept Critique
+              Single URL / Concept Audit
             </button>
           </div>
         </div>
@@ -208,7 +346,7 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
       {/* Preset Benchmarks */}
       <section className="surface-card-tight" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          <strong style={{ fontSize: '0.84rem' }}>Load Bay Area PI Benchmark Presets:</strong>
+          <strong style={{ fontSize: '0.84rem' }}>Load Bay Area PI Benchmark Presets (or crawl live URLs below):</strong>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             {presets.map((preset) => (
               <button
@@ -226,7 +364,7 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
         </div>
       </section>
 
-      {/* Composer + Cohort Selector */}
+      {/* Composer + Live URL Crawler + Cohort Selector */}
       <section className="surface-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div className="grid-2">
           <div className="field-group">
@@ -261,8 +399,49 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
         </div>
 
         <div className={mode === 'ab_test' ? 'grid-2' : ''}>
+          {/* VARIANT A */}
           <div className="surface-subtle" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <h3>{mode === 'ab_test' ? 'Variant A (Control)' : 'Creative Concept'}</h3>
+            <h3>{mode === 'ab_test' ? 'Variant A (Control / Your Page)' : 'Live Webpage or Creative Concept'}</h3>
+
+            <div className="url-crawl-box">
+              <label htmlFor="fg-a-url" className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Globe size={14} />
+                Crawl a Live Webpage URL
+              </label>
+              <div className="url-crawl-row">
+                <input
+                  id="fg-a-url"
+                  type="url"
+                  className="input mono"
+                  placeholder="https://examplelaw.com/oakland-car-accident-lawyer"
+                  value={urlInputA}
+                  onChange={(e) => setUrlInputA(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleCrawlVariant('A');
+                    }
+                  }}
+                />
+                <button
+                  id="fg-a-crawl-btn"
+                  type="button"
+                  className="btn btn-teal btn-sm"
+                  onClick={() => handleCrawlVariant('A')}
+                  disabled={crawlingA}
+                >
+                  {crawlingA ? <Loader2 size={14} /> : <Globe size={14} />}
+                  {crawlingA ? 'Crawling…' : 'Crawl URL'}
+                </button>
+              </div>
+              {crawlErrorA && (
+                <div className="notice-banner error" style={{ padding: '8px 10px', fontSize: '0.78rem' }}>
+                  {crawlErrorA}
+                </div>
+              )}
+              <CrawledSignalStrip sourceUrl={variantA.sourceUrl} signals={variantA.crawledSignals} />
+            </div>
+
             <div className="field-group">
               <label htmlFor="fg-a-headline" className="field-label">
                 Headline
@@ -277,7 +456,7 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
             </div>
             <div className="field-group">
               <label htmlFor="fg-a-body" className="field-label">
-                Body Copy / Script
+                Body Copy / Extracted Page Messaging
               </label>
               <textarea
                 id="fg-a-body"
@@ -300,9 +479,50 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
             </div>
           </div>
 
+          {/* VARIANT B */}
           {mode === 'ab_test' && (
             <div className="surface-subtle" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <h3>Variant B (Challenger)</h3>
+              <h3>Variant B (Challenger / Competitor Page)</h3>
+
+              <div className="url-crawl-box">
+                <label htmlFor="fg-b-url" className="field-label" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Globe size={14} />
+                  Crawl Competitor or Challenger URL
+                </label>
+                <div className="url-crawl-row">
+                  <input
+                    id="fg-b-url"
+                    type="url"
+                    className="input mono"
+                    placeholder="https://competitorlaw.com/san-jose-auto-accident"
+                    value={urlInputB}
+                    onChange={(e) => setUrlInputB(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleCrawlVariant('B');
+                      }
+                    }}
+                  />
+                  <button
+                    id="fg-b-crawl-btn"
+                    type="button"
+                    className="btn btn-teal btn-sm"
+                    onClick={() => handleCrawlVariant('B')}
+                    disabled={crawlingB}
+                  >
+                    {crawlingB ? <Loader2 size={14} /> : <Globe size={14} />}
+                    {crawlingB ? 'Crawling…' : 'Crawl URL'}
+                  </button>
+                </div>
+                {crawlErrorB && (
+                  <div className="notice-banner error" style={{ padding: '8px 10px', fontSize: '0.78rem' }}>
+                    {crawlErrorB}
+                  </div>
+                )}
+                <CrawledSignalStrip sourceUrl={variantB.sourceUrl} signals={variantB.crawledSignals} />
+              </div>
+
               <div className="field-group">
                 <label htmlFor="fg-b-headline" className="field-label">
                   Headline
@@ -317,7 +537,7 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
               </div>
               <div className="field-group">
                 <label htmlFor="fg-b-body" className="field-label">
-                  Body Copy / Script
+                  Body Copy / Extracted Page Messaging
                 </label>
                 <textarea
                   id="fg-b-body"
@@ -408,8 +628,8 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
           >
             <Play size={15} />
             {running
-              ? `Simulating ${progress.done}/${progress.total} twins...`
-              : `Run Focus Group (${selectedIds.length} Twins)`}
+              ? `Judging ${progress.done}/${progress.total} twins...`
+              : `Judge Messaging (${selectedIds.length} Twins)`}
           </button>
         </div>
 
@@ -442,6 +662,22 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
               <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '2px' }}>
                 {activeRun.aggregate.totalRespondents} Bay Area respondents · Engine:{' '}
                 <span className="mono">{activeRun.provider} ({activeRun.model})</span>
+                {activeRun.variantA.sourceUrl ? (
+                  <>
+                    {' '}· Variant A:{' '}
+                    <a href={activeRun.variantA.sourceUrl} target="_blank" rel="noreferrer" className="url-source-link">
+                      {activeRun.variantA.sourceUrl}
+                    </a>
+                  </>
+                ) : null}
+                {activeRun.variantB?.sourceUrl ? (
+                  <>
+                    {' '}· Variant B:{' '}
+                    <a href={activeRun.variantB.sourceUrl} target="_blank" rel="noreferrer" className="url-source-link">
+                      {activeRun.variantB.sourceUrl}
+                    </a>
+                  </>
+                ) : null}
               </p>
             </div>
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -551,8 +787,8 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
             <BarChart
               title="Conversion Likelihood by Bay Area City"
               subtitle="Oakland vs. San Jose vs. San Francisco cohort split"
-              labelA="Variant A"
-              labelB="Variant B"
+              labelA={activeRun.variantA.label}
+              labelB={activeRun.variantB?.label ?? 'Variant B'}
               data={activeRun.aggregate.byCity.map((c) => ({
                 label: c.label,
                 sublabel: `n=${c.count}`,
@@ -563,8 +799,8 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
             <BarChart
               title="Trust Score by Hiring Disposition"
               subtitle="How Ready-to-Hire, Fence-Sitter, and Skeptical prospects react"
-              labelA="Variant A"
-              labelB="Variant B"
+              labelA={activeRun.variantA.label}
+              labelB={activeRun.variantB?.label ?? 'Variant B'}
               data={activeRun.aggregate.byHiringSegment.map((s) => ({
                 label: s.label,
                 sublabel: `n=${s.count}`,
@@ -578,8 +814,8 @@ export function FocusGroupLabPage({ personas, presets }: FocusGroupLabPageProps)
             <BarChart
               title="Conversion Likelihood by Home Language"
               subtitle="Multilingual sensitivity across Bay Area communities"
-              labelA="Variant A"
-              labelB="Variant B"
+              labelA={activeRun.variantA.label}
+              labelB={activeRun.variantB?.label ?? 'Variant B'}
               data={activeRun.aggregate.byLanguage.map((l) => ({
                 label: l.label,
                 sublabel: `n=${l.count}`,

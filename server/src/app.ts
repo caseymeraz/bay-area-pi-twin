@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
+import { crawlRouter } from './routes/crawl.js';
 import { exportsRouter } from './routes/exports.js';
 import { focusGroupsRouter } from './routes/focusGroups.js';
 import { personasRouter } from './routes/personas.js';
@@ -15,9 +16,10 @@ export function createApp() {
   app.use(express.json({ limit: '4mb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', service: 'baytwin-pi-api', timestamp: new Date().toISOString() });
+    res.json({ status: 'ok', service: 'baytwin-pi-api', crawlEnabled: true, timestamp: new Date().toISOString() });
   });
 
+  app.use('/api', crawlRouter);
   app.use('/api', personasRouter);
   app.use('/api', focusGroupsRouter);
   app.use('/api', roleplayRouter);

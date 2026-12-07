@@ -54,12 +54,12 @@ ${formatLegalContextSummary()}`;
   if (mode === 'ab_test' && variantB) {
     const user = `Evaluate TWO competing ${assetDesc} concepts from a Bay Area personal injury law firm.
 
-VARIANT A (${variantA.label}):
+VARIANT A (${variantA.label}):${variantA.sourceUrl ? `\nSource URL: ${variantA.sourceUrl}` : ''}
 Headline: ${variantA.headline}
 Body: ${variantA.body}
 CTA: ${variantA.cta}
 
-VARIANT B (${variantB.label}):
+VARIANT B (${variantB.label}):${variantB.sourceUrl ? `\nSource URL: ${variantB.sourceUrl}` : ''}
 Headline: ${variantB.headline}
 Body: ${variantB.body}
 CTA: ${variantB.cta}
@@ -90,7 +90,7 @@ Return STRICT JSON matching:
 
   const user = `Evaluate this ${assetDesc} from a Bay Area personal injury law firm.
 
-CONCEPT (${variantA.label}):
+CONCEPT (${variantA.label}):${variantA.sourceUrl ? `\nSource URL: ${variantA.sourceUrl}` : ''}
 Headline: ${variantA.headline}
 Body: ${variantA.body}
 CTA: ${variantA.cta}

@@ -739,3 +739,37 @@
   background: var(--border-subtle);
   width: 100%;
 }
+
+.url-crawl-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.url-crawl-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.url-crawl-row .input {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 0.84rem;
+}
+
+.url-source-link {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent-teal);
+  word-break: break-all;
+  text-decoration: none;
+}
+
+.url-source-link:hover {
+  text-decoration: underline;
+}

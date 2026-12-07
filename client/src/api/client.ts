@@ -1,5 +1,6 @@
 import type {
   CityPrior,
+  CrawledPageResult,
   ExportRequest,
   ExportResult,
   FocusGroupPreset,
@@ -341,3 +342,40 @@ export async function testProviderConfig(config: ProviderConfig): Promise<{
   });
   return (await res.json()) as { ok: boolean; latencyMs: number; message: string };
 }
+
+const CLOUDFLARE_CRAWL_FALLBACK = 'https://bay-area-pi-twin.cmeraz.workers.dev/api/crawl-url';
+
+export async function crawlPageUrl(url: string): Promise<{ page: CrawledPageResult }> {
+  const payload = JSON.stringify({ url });
+  const headers = { 'Content-Type': 'application/json' };
+
+  const primaryRes = await fetch('/api/crawl-url', {
+    method: 'POST',
+    headers,
+    body: payload,
+  }).catch(() => null);
+
+  if (primaryRes && primaryRes.headers.get('content-type')?.includes('application/json')) {
+    const data = (await primaryRes.json()) as { page?: CrawledPageResult; error?: string };
+    if (!primaryRes.ok || !data.page) {
+      throw new Error(data.error || `Crawl failed (${primaryRes.status})`);
+    }
+    return { page: data.page };
+  }
+
+  // Fallback for static GitHub Pages mirror where same-origin /api/crawl-url does not exist
+  const fallbackRes = await fetch(CLOUDFLARE_CRAWL_FALLBACK, {
+    method: 'POST',
+    headers,
+    body: payload,
+  });
+  const data = (await fallbackRes.json().catch(() => ({}))) as {
+    page?: CrawledPageResult;
+    error?: string;
+  };
+  if (!fallbackRes.ok || !data.page) {
+    throw new Error(data.error || `Crawl failed (${fallbackRes.status})`);
+  }
+  return { page: data.page };
+}
+
