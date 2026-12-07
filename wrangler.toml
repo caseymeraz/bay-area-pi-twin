@@ -1,0 +1,7 @@
+name = "bay-area-pi-twin"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[assets]
+directory = "./client/dist"
+not_found_handling = "single-page-application"

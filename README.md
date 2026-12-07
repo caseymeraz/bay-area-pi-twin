@@ -2,9 +2,17 @@
 
 Calibrated synthetic audience and behavioral simulation studio representing **Oakland**, **San Jose**, and **San Francisco** car-accident injury victims navigating emergency trauma bills, 2026 California auto-insurance law, and personal injury attorney selection.
 
-## Live Online Mode (GitHub Pages / Vercel)
+## Live Online Web App (Cloudflare Workers)
 
-BayTwin PI runs **100% online in the browser** via GitHub Pages (zero backend required) with:
+- **Live Web App**: https://bay-area-pi-twin.cmeraz.workers.dev
+- **GitHub Pages Mirror**: https://caseymeraz.github.io/bay-area-pi-twin/
+
+Redeploy updates directly to Cloudflare anytime:
+```bash
+VITE_STATIC_MODE=true VITE_BASE_PATH=/ npm --prefix client run build && npx wrangler deploy
+```
+
+BayTwin PI runs **100% online in the browser** (zero backend required) with:
 - **Browser persistence (`localStorage`)** for generated cohorts, focus group runs, intake roleplay transcripts, and survey results.
 - **Direct HTTPS BYOK support** for **OpenAI**, **Anthropic Claude**, and **Google Gemini** (configured in the **Simulation Engine** Settings modal; keys stay strictly in `sessionStorage` in your browser tab).
 - **Zero-setup Calibrated Offline Psychometric Simulator** built in so every workflow runs immediately before adding an API key.

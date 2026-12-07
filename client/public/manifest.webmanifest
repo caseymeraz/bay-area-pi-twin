@@ -1,0 +1,9 @@
+{
+  "name": "BayTwin PI — Bay Area Personal Injury Digital Twin Studio",
+  "short_name": "BayTwin PI",
+  "description": "Oakland, San Jose, and San Francisco car-accident injury digital twin studio for ad focus groups, bilingual intake roleplay, synthetic surveys, and prompt/voice agent export.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F7F5F0",
+  "theme_color": "#14212B"
+}
